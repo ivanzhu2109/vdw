@@ -1,0 +1,341 @@
+const now = Date.now();
+const daysAgo = (days) => new Date(now - days * 24 * 60 * 60 * 1000).toISOString();
+
+const baseSeed = {
+  organization: {
+    name: 'VoiceForge Systems',
+    divisions: [
+      {
+        id: 'div-medical',
+        name: 'Medical Devices',
+        teams: [
+          {
+            id: 'team-monitoring',
+            name: 'Monitoring',
+            seats: [
+              { id: 'seat-a1', name: 'Ava Chen', role: 'administrator', status: 'active' },
+              { id: 'seat-a2', name: 'Noah Patel', role: 'developer', status: 'active' },
+            ],
+          },
+          {
+            id: 'team-hardware',
+            name: 'Hardware QA',
+            seats: [{ id: 'seat-a3', name: 'Mira Torres', role: 'tester', status: 'active' }],
+          },
+        ],
+      },
+      {
+        id: 'div-industrial',
+        name: 'Industrial Control',
+        teams: [
+          {
+            id: 'team-embedded',
+            name: 'Embedded Runtime',
+            seats: [
+              { id: 'seat-b1', name: 'Leo Novak', role: 'developer', status: 'active' },
+              { id: 'seat-b2', name: 'Zoe Kim', role: 'tester', status: 'active' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  projects: [
+    {
+      id: 'proj-medlink',
+      name: 'MedLink Console',
+      deviceProfile: {
+        speakerCapability: 'mono speaker',
+        microphoneArray: 'far-field dual mic',
+        screenCategory: 'touch',
+        processingTier: 5,
+      },
+      owner: 'Medical Devices',
+      status: 'active',
+      wakeWordId: 'wake-voiceforge',
+    },
+    {
+      id: 'proj-factory',
+      name: 'Factory Hub',
+      deviceProfile: {
+        speakerCapability: 'buzzer',
+        microphoneArray: 'single mic',
+        screenCategory: 'no-screen',
+        processingTier: 3,
+      },
+      owner: 'Industrial Control',
+      status: 'active',
+      wakeWordId: 'wake-forge-online',
+    },
+    {
+      id: 'proj-defense',
+      name: 'Airgap Command',
+      deviceProfile: {
+        speakerCapability: 'stereo speaker',
+        microphoneArray: 'directional array',
+        screenCategory: 'tablet',
+        processingTier: 4,
+      },
+      owner: 'Defense Platform',
+      status: 'review',
+      wakeWordId: 'wake-local-assist',
+    },
+    {
+      id: 'proj-home',
+      name: 'Home Privacy Hub',
+      deviceProfile: {
+        speakerCapability: 'mono speaker',
+        microphoneArray: 'beamforming array',
+        screenCategory: 'compact display',
+        processingTier: 2,
+      },
+      owner: 'Consumer Electronics',
+      status: 'draft',
+      wakeWordId: 'wake-atlas',
+    },
+  ],
+  wakeWords: [
+    { id: 'wake-voiceforge', phrase: 'VoiceForge', phonetic: 'voice forge', sensitivity: 7 },
+    { id: 'wake-forge-online', phrase: 'Forge Online', phonetic: 'forge online', sensitivity: 5 },
+    { id: 'wake-local-assist', phrase: 'Local Assist', phonetic: 'local assist', sensitivity: 6 },
+    { id: 'wake-atlas', phrase: 'Atlas Wake', phonetic: 'atlas wake', sensitivity: 4 },
+    { id: 'wake-halo', phrase: 'Halo Voice', phonetic: 'halo voice', sensitivity: 8 },
+  ],
+  intents: [
+    {
+      id: 'intent-emergency-stop',
+      path: ['safety', 'emergency', 'stop'],
+      label: 'Emergency Stop',
+      keywords: ['stop', 'halt', 'emergency', 'shutdown'],
+      utterances: [
+        'stop the device',
+        'emergency stop now',
+        'halt the current process',
+      ],
+    },
+    {
+      id: 'intent-pump-calibrate',
+      path: ['device', 'calibration', 'pump'],
+      label: 'Pump Calibration',
+      keywords: ['calibrate', 'pump', 'prime', 'alignment'],
+      utterances: [
+        'calibrate the infusion pump',
+        'prime the pump chamber',
+        'start calibration routine',
+      ],
+    },
+    {
+      id: 'intent-alarm-ack',
+      path: ['device', 'alarm', 'acknowledge'],
+      label: 'Alarm Acknowledge',
+      keywords: ['alarm', 'acknowledge', 'silence', 'mute'],
+      utterances: [
+        'acknowledge the alarm',
+        'mute the alert tone',
+        'silence the current alarm',
+      ],
+    },
+    {
+      id: 'intent-screen-brightness',
+      path: ['device', 'screen', 'brightness', 'adjust'],
+      label: 'Screen Brightness',
+      keywords: ['brightness', 'dim', 'screen', 'display'],
+      utterances: [
+        'dim the screen',
+        'increase the brightness',
+        'set display brightness to low',
+      ],
+    },
+    {
+      id: 'intent-status-summary',
+      path: ['workflow', 'status', 'summary'],
+      label: 'Status Summary',
+      keywords: ['status', 'summary', 'report', 'overview'],
+      utterances: [
+        'give me a status summary',
+        'report the current device state',
+        'show an overview of the workflow',
+      ],
+    },
+    {
+      id: 'intent-command-history',
+      path: ['workflow', 'command', 'history'],
+      label: 'Command History',
+      keywords: ['history', 'recent', 'commands', 'log'],
+      utterances: [
+        'show recent commands',
+        'open the command log',
+        'list the last five commands',
+      ],
+    },
+  ],
+  templates: [
+    {
+      id: 'tmpl-emergency',
+      intentId: 'intent-emergency-stop',
+      name: 'Emergency Safe Mode',
+      body: '<speak>Emergency stop acknowledged. {{deviceName}} is entering safe mode.</speak>',
+      conditions: ['processingTier>=4', 'screenCategory!=no-screen'],
+      formats: ['ssml', 'plain'],
+    },
+    {
+      id: 'tmpl-calibration',
+      intentId: 'intent-pump-calibrate',
+      name: 'Calibration Guide',
+      body: '<speak>Calibration started for {{deviceName}}. Confirm {{slotSummary}} before proceeding.</speak>',
+      conditions: ['processingTier>=3'],
+      formats: ['ssml', 'rich'],
+    },
+    {
+      id: 'tmpl-alarm',
+      intentId: 'intent-alarm-ack',
+      name: 'Alarm Acknowledgement',
+      body: 'Alarm acknowledged for {{deviceName}}. Current confidence {{confidence}} percent.',
+      conditions: ['processingTier>=2'],
+      formats: ['plain'],
+    },
+    {
+      id: 'tmpl-status',
+      intentId: 'intent-status-summary',
+      name: 'Status Brief',
+      body: 'Status brief for {{deviceName}}. Active context: {{slotSummary}}.',
+      conditions: ['processingTier>=2', 'screenCategory=touch'],
+      formats: ['plain', 'rich'],
+    },
+  ],
+  simulationRuns: [
+    {
+      id: 'run-1001',
+      projectId: 'proj-medlink',
+      input: 'VoiceForge calibrate the pump and confirm safe mode',
+      wakeWordId: 'wake-voiceforge',
+      intentId: 'intent-pump-calibrate',
+      confidence: 92,
+      success: true,
+      processingMs: 17,
+      timestamp: daysAgo(2),
+    },
+    {
+      id: 'run-1002',
+      projectId: 'proj-medlink',
+      input: 'VoiceForge silence the alarm',
+      wakeWordId: 'wake-voiceforge',
+      intentId: 'intent-alarm-ack',
+      confidence: 88,
+      success: true,
+      processingMs: 12,
+      timestamp: daysAgo(1),
+    },
+    {
+      id: 'run-1003',
+      projectId: 'proj-factory',
+      input: 'Forge Online show recent commands',
+      wakeWordId: 'wake-forge-online',
+      intentId: 'intent-command-history',
+      confidence: 81,
+      success: true,
+      processingMs: 14,
+      timestamp: daysAgo(5),
+    },
+    {
+      id: 'run-1004',
+      projectId: 'proj-defense',
+      input: 'Local Assist give me a status summary',
+      wakeWordId: 'wake-local-assist',
+      intentId: 'intent-status-summary',
+      confidence: 84,
+      success: true,
+      processingMs: 16,
+      timestamp: daysAgo(9),
+    },
+    {
+      id: 'run-1005',
+      projectId: 'proj-home',
+      input: 'Atlas Wake dim the screen',
+      wakeWordId: 'wake-atlas',
+      intentId: 'intent-screen-brightness',
+      confidence: 76,
+      success: true,
+      processingMs: 10,
+      timestamp: daysAgo(14),
+    },
+    {
+      id: 'run-1006',
+      projectId: 'proj-factory',
+      input: 'Forge Online emergency stop now',
+      wakeWordId: 'wake-forge-online',
+      intentId: 'intent-emergency-stop',
+      confidence: 96,
+      success: true,
+      processingMs: 18,
+      timestamp: daysAgo(20),
+    },
+  ],
+  auditEvents: [
+    {
+      id: 'audit-9001',
+      actor: 'Ava Chen',
+      action: 'project.created',
+      resource: 'proj-medlink',
+      timestamp: daysAgo(8),
+      before: null,
+      after: { status: 'active' },
+    },
+    {
+      id: 'audit-9002',
+      actor: 'Noah Patel',
+      action: 'intent.imported',
+      resource: 'intent-pump-calibrate',
+      timestamp: daysAgo(6),
+      before: null,
+      after: { sampleCount: 3 },
+    },
+    {
+      id: 'audit-9003',
+      actor: 'Mira Torres',
+      action: 'simulation.ran',
+      resource: 'run-1004',
+      timestamp: daysAgo(4),
+      before: null,
+      after: { confidence: 84 },
+    },
+  ],
+  jobs: [
+    {
+      id: 'job-4001',
+      kind: 'csv-import',
+      status: 'queued',
+      source: 'intent-batch-medical.csv',
+      createdAt: daysAgo(1),
+    },
+    {
+      id: 'job-4002',
+      kind: 'analytics-aggregation',
+      status: 'running',
+      source: 'nightly',
+      createdAt: daysAgo(0),
+    },
+  ],
+  apiTokens: [
+    {
+      id: 'token-5001',
+      projectId: 'proj-medlink',
+      label: 'SDK bootstrap',
+      expiresAt: new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      secret: 'vf-medlink-bootstrap',
+    },
+    {
+      id: 'token-5002',
+      projectId: 'proj-factory',
+      label: 'Factory bench pull',
+      expiresAt: new Date(now + 90 * 24 * 60 * 60 * 1000).toISOString(),
+      secret: 'vf-factory-bench',
+    },
+  ],
+};
+
+export function createSeedData() {
+  return structuredClone(baseSeed);
+}
+
+export const seedData = createSeedData();
